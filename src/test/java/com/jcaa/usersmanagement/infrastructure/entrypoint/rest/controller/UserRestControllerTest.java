@@ -108,16 +108,17 @@ class UserRestControllerTest {
             new UserName("Ada Lovelace"),
             new UserEmail("ada@example.com"),
             UserPassword.fromHash("$2a$12$abcdefghijklmnopqrstuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"),
-            UserRole.ADMIN,
+            UserRole.MEMBER,
             UserStatus.ACTIVE);
     when(createUserUseCase.execute(
-            new CreateUserCommand(ID, "Ada Lovelace", "ada@example.com", "Secure123!", "ADMIN")))
+            new CreateUserCommand(ID, "Ada Lovelace", "ada@example.com", "Secure123!", "MEMBER")))
         .thenReturn(user);
 
     mockMvc
         .perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content(request))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.id").value(ID));
+        .andExpect(jsonPath("$.id").value(ID))
+        .andExpect(jsonPath("$.role").value("MEMBER"));
   }
 
   @Test
@@ -203,8 +204,7 @@ class UserRestControllerTest {
           "id": "",
           "name": "A",
           "email": "invalid",
-          "password": "short",
-          "role": ""
+          "password": "short"
         }
         """;
 

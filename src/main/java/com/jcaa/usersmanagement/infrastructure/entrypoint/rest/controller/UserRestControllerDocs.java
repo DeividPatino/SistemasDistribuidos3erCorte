@@ -37,6 +37,7 @@ public interface UserRestControllerDocs {
       description =
           "Registra un nuevo usuario en el sistema. "
               + "El ID debe ser único y el correo no puede estar en uso. "
+              + "El rol inicial siempre es MEMBER; los clientes no pueden asignar roles. "
               + "Se enviará un correo de bienvenida con las credenciales al registrarlo.")
   @ApiResponses({
     @ApiResponse(

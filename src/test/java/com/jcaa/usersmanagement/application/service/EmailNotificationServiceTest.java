@@ -178,6 +178,28 @@ class EmailNotificationServiceTest {
     }
   }
 
+  @Test
+  @DisplayName("notifyUserCreated() escapa valores del usuario antes de insertarlos en HTML")
+  void shouldEscapeUserValuesInHtmlTemplate() {
+    final UserModel userWithHtmlName =
+        new UserModel(
+            new UserId("u-002"),
+            new UserName("<b>Ada</b>"),
+            new UserEmail(EMAIL),
+            UserPassword.fromPlainText(PASSWORD),
+            UserRole.MEMBER,
+            UserStatus.ACTIVE);
+
+    service.notifyUserCreated(userWithHtmlName, PASSWORD);
+
+    verify(emailSenderPort)
+        .send(
+            argThat(
+                destination ->
+                    destination.getBody().contains("&lt;b&gt;Ada&lt;/b&gt;")
+                        && !destination.getBody().contains("<b>Ada</b>")));
+  }
+
   private EmailNotificationService serviceWithTemplateStream(final InputStream templateStream) {
     return new EmailNotificationService(spyEmailSenderPort) {
       @Override

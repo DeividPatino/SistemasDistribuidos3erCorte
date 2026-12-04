@@ -7,6 +7,8 @@ Spring es el único *composition root*: `Main` inicia el contexto y las dependen
 ## Verificación
 
 ```bash
+# macOS/Linux: ejecutar una vez si el wrapper no tiene permiso de ejecución
+chmod +x ./mvnw
 ./mvnw clean test
 ./mvnw clean package
 ```
@@ -42,15 +44,75 @@ El archivo `render.yaml` define el servicio web, el build con Docker y el despli
 automático de cada commit que llegue a la rama `main`.
 
 1. Crear un Blueprint en Render y seleccionar este repositorio.
-2. Completar en el panel los secretos marcados como requeridos: `DB_HOST`,
-   `DB_USERNAME`, `DB_PASSWORD`, `BREVO_API_KEY` y `BREVO_FROM_ADDRESS`.
-3. Usar una instancia MySQL accesible desde Internet o desde la red privada de
-   Render y ejecutar `src/main/resources/schema.sql` una vez para crear el esquema.
-4. Desplegar el Blueprint. La API quedará disponible en el subdominio
-   `onrender.com` asignado por Render y Swagger UI en `/swagger-ui.html`.
+2. Completar en el panel los valores requeridos de TiDB: `DB_HOST`, `DB_PORT`,
+   `DB_USERNAME` y `DB_PASSWORD`. `DB_SSL_MODE` queda configurado como
+   `VERIFY_IDENTITY`; `DB_NAME` usa `crud_usuarios`.
+3. Configurar `BREVO_API_KEY` y `BREVO_FROM_ADDRESS` con la clave API REST y un
+   remitente verificado en Brevo. `JWT_SECRET` se genera automáticamente.
+4. Ejecutar `src/main/resources/schema.sql` una vez en la instancia TiDB para crear
+   el esquema y el usuario administrador inicial.
+5. Desplegar el Blueprint. La API quedará disponible en el subdominio
+   `onrender.com` asignado por Render y Swagger UI en `/swagger-ui/index.html`.
+
+Después del primer despliegue, inicia sesión con el administrador inicial y cambia
+su correo y contraseña de inmediato mediante `PUT /api/users/{id}`. El registro
+público siempre asigna el rol `MEMBER`; solo un administrador autenticado puede
+asignar otros roles al actualizar una cuenta.
+
+## macOS Catalina (10.15)
+
+Catalina es una versión antigua de macOS y ya no está entre las versiones admitidas
+por Docker Desktop actual. En Catalina, usa MySQL instalado localmente o una base de
+datos remota TiDB; el microservicio puede ejecutarse con Java y el Maven Wrapper.
+
+1. Instala Git (si hace falta, ejecuta `xcode-select --install`), un JDK 17 para
+   macOS Intel y MySQL compatible con macOS 10.15. Verifica con `java --version`,
+   `git --version` y `mysql --version`.
+2. Clona este repositorio y entra al directorio:
+
+   ```bash
+   git clone https://github.com/DeividPatino/SistemasDistribuidos3erCorte.git
+   cd SistemasDistribuidos3erCorte
+   chmod +x ./mvnw
+   ```
+
+3. Inicia MySQL y crea las tablas y el administrador inicial:
+
+   ```bash
+   mysql -h localhost -P 3306 -u root -p < src/main/resources/schema.sql
+   ```
+
+4. Copia la plantilla de secretos, edítala y reemplaza todos los marcadores:
+
+   ```bash
+   mkdir -p .environments
+   cp application-secrets.properties.example .environments/application-secrets.properties
+   nano .environments/application-secrets.properties
+   ```
+
+   Para MySQL local, deja `db.host=localhost`, `db.port=3306` y
+   `db.ssl-mode=DISABLED`; configura el usuario y contraseña de MySQL. Para TiDB,
+   usa el host, puerto `4000`, usuario y contraseña de TiDB, y
+   `db.ssl-mode=VERIFY_IDENTITY`. Configura también una clave API REST de Brevo
+   (`brevo.local.api-key` con prefijo `xkeysib-`), un remitente verificado
+   (`brevo.local.from.address`) y un secreto JWT Base64 de al menos 32 bytes
+   (`jwt.secret`, que puedes generar con `openssl rand -base64 32`).
+5. Desde la raíz del proyecto, ejecuta y verifica:
+
+   ```bash
+   ./mvnw clean test
+   ./mvnw spring-boot:run
+   ```
+
+   La API escucha en `http://localhost:8080`; verifica su documentación en
+   `http://localhost:8080/swagger-ui/index.html`. El esquema crea el administrador
+   inicial `admin@example.com` con contraseña `Admin1234!`; cámbiala inmediatamente
+   después del primer inicio de sesión.
 
 Las credenciales nunca deben guardarse en `application.properties` ni en
-`render.yaml`. Para desarrollo local, deben proporcionarse como variables de entorno.
+`render.yaml`. Para desarrollo local, usa el archivo ignorado
+`.environments/application-secrets.properties`; en produccion, configura las variables
+de entorno en el proveedor de despliegue.
 
 ## Notificaciones por correo
 

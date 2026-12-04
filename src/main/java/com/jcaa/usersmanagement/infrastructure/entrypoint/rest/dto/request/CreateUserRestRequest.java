@@ -14,6 +14,5 @@ public record CreateUserRestRequest(
         String email,
     @NotBlank(message = "password must not be blank")
         @Size(min = 8, message = "password must have at least 8 characters")
-        String password,
-    @NotBlank(message = "role must not be blank") String role) {}
+        String password) {}
 
