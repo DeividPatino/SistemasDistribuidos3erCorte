@@ -13,14 +13,80 @@ chmod +x ./mvnw
 ./mvnw clean package
 ```
 
-En Windows se puede utilizar `mvnw.cmd`.
+### Windows
 
-## Secretos para desarrollo local
+Para iniciar la API localmente sin instalar MySQL, Docker ni configurar claves
+externas, abre una terminal en la raíz del proyecto y ejecuta:
 
-Copiar `application-secrets.properties.example` como
-`.environments/application-secrets.properties` y reemplazar los valores de ejemplo.
+```cmd
+run-local.cmd
+```
+
+En PowerShell, usa `.\run-local.cmd`.
+
+El script compila y ejecuta la aplicación con una base H2 persistente en
+`.environments`. Genera un secreto JWT local en cada arranque. En este modo los
+correos se omiten; para enviarlos se necesita una clave API válida de Brevo. La API y
+Swagger quedan disponibles en `http://localhost:8080` y
+`http://localhost:8080/swagger-ui/index.html`. El administrador inicial es
+`admin@example.com` / `Admin1234!`; cambia la contraseña inmediatamente.
+
+#### Conectar MySQL o TiDB
+
+```powershell
+java --version
+git --version
+mysql --version
+```
+
+Clona el repositorio y prepara la configuración local:
+
+```powershell
+New-Item -ItemType Directory -Force C:\dev | Out-Null
+Set-Location C:\dev
+git clone https://github.com/DeividPatino/SistemasDistribuidos3erCorte.git
+Set-Location .\SistemasDistribuidos3erCorte
+New-Item -ItemType Directory -Force .environments
+Copy-Item .\application-secrets.properties.example `
+  .\.environments\application-secrets.properties
+notepad .\.environments\application-secrets.properties
+```
+
+Usa una ruta local simple como `C:\dev` en lugar de una carpeta sincronizada por
+OneDrive o una ruta con espacios o caracteres acentuados.
+
+Edita el archivo y reemplaza los valores de ejemplo. Para MySQL local usa
+`db.host=localhost`, `db.port=3306`, `db.ssl-mode=DISABLED` y las credenciales de
+MySQL. Para TiDB usa sus credenciales y agrega `db.ssl-mode=VERIFY_IDENTITY`.
+Configura también JWT y, si vas a probar el envío de correos, la API key REST de
+Brevo y un remitente verificado.
+
+Con MySQL iniciado, crea las tablas desde PowerShell:
+
+```powershell
+Get-Content .\src\main\resources\schema.sql |
+  mysql.exe -h localhost -P 3306 -u root -p
+```
+
+Ejecuta la verificación y luego inicia la API:
+
+```powershell
+.\mvnw.cmd --batch-mode clean verify
+.\mvnw.cmd spring-boot:run
+```
+
+Abre `http://localhost:8080/swagger-ui/index.html`. El esquema crea el administrador
+inicial `admin@example.com` con contraseña `Admin1234!`; cámbiala inmediatamente
+después del primer inicio de sesión.
+
+## Secretos para conexión MySQL/TiDB
+
+Para el modo MySQL/TiDB, copia `application-secrets.properties.example` como
+`.environments/application-secrets.properties` y reemplaza los valores de ejemplo.
 Este archivo contiene la conexion local a MySQL, la semilla JWT y las credenciales de
 Brevo. La carpeta `.environments` esta excluida de Git y del contexto de Docker.
+
+El modo local H2 iniciado por `run-local.cmd` no requiere este archivo.
 
 En produccion no se utiliza este archivo: los secretos deben configurarse mediante las
 variables de entorno `DB_*`, `JWT_SECRET` y `BREVO_*` del proveedor de despliegue.

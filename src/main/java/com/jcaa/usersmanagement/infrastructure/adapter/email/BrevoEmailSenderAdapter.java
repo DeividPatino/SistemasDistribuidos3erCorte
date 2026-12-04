@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -26,6 +27,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 @Slf4j
 @Component
+@Profile("!local")
 public class BrevoEmailSenderAdapter implements EmailSenderPort {
 
   private static final String SEND_EMAIL_PATH = "/v3/smtp/email";

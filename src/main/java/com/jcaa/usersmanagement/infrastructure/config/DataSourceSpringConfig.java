@@ -16,9 +16,10 @@ public class DataSourceSpringConfig {
   private static final String PROP_DB_HOST     = "${db.host}";
   private static final String PROP_DB_PORT     = "${db.port}";
   private static final String PROP_DB_NAME     = "${db.name}";
+  private static final String PROP_DB_JDBC_URL = "${db.jdbc-url:}";
   private static final String PROP_DB_USERNAME = "${db.username}";
   private static final String PROP_DB_PASSWORD = "${db.password}";
-  private static final String PROP_DB_SSL_MODE = "${db.ssl-mode}";
+  private static final String PROP_DB_SSL_MODE = "${db.ssl-mode:DISABLED}";
 
   private static final String LOG_DATASOURCE_INIT = "[DataSourceSpringConfig] DataSource inicializado. host={} port={}";
 
@@ -30,6 +31,9 @@ public class DataSourceSpringConfig {
 
   @Value(PROP_DB_NAME)
   private String dbName;
+
+  @Value(PROP_DB_JDBC_URL)
+  private String dbJdbcUrl;
 
   @Value(PROP_DB_USERNAME)
   private String dbUsername;
@@ -46,7 +50,7 @@ public class DataSourceSpringConfig {
         new DatabaseConfig(dbHost, dbPort, dbName, dbUsername, dbPassword, dbSslMode);
 
     final HikariConfig hikariConfig = new HikariConfig();
-    hikariConfig.setJdbcUrl(config.buildJdbcUrl());
+    hikariConfig.setJdbcUrl(dbJdbcUrl.isBlank() ? config.buildJdbcUrl() : dbJdbcUrl);
     hikariConfig.setUsername(config.username());
     hikariConfig.setPassword(config.password());
     hikariConfig.setMaximumPoolSize(10);
